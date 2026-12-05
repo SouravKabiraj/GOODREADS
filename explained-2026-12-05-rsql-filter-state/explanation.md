@@ -154,7 +154,13 @@ flowchart TD
 
 *Figure 5. Input validation, query construction, and access checks each enforce a different part of the request.*
 
-An **allowlist** maps permitted selectors and operators to application-controlled SQL fragments. SQL parameters stand for values. Column names and operators come from the allowlist. For example, a comparison on `region` can map to a known column and supply `APAC` separately as a bound argument. SQL pattern matching adds another layer. `%` and `_` are wildcards in `LIKE` and `ILIKE`, so literal containment searches escape them before adding their own wildcard pattern. A read-only database restricts writes. Row and column authorization still governs reads. [Agoda’s article, “Constructing SQL safely” and “Read-only query execution”][agoda] · [PostgreSQL pattern matching][postgres]
+An **allowlist** maps permitted selectors and operators to application-controlled SQL fragments. SQL parameters stand for values. Column names and operators come from the allowlist. Here is a teaching example using JDBC-style `?` placeholders. The values bind in order as `active`, `APAC`, `gold`, and `silver`. The two tier placeholders illustrate the same membership test as Agoda’s bound list. [Agoda’s article, “Retrieving matching records” and “Constructing SQL safely”][agoda]
+
+```sql
+WHERE ((deal_status ILIKE ? AND sales_region ILIKE ?) OR partner_tier IN (?, ?))
+```
+
+SQL pattern matching adds another layer. `%` and `_` are wildcards in `LIKE` and `ILIKE`, so literal containment searches escape them before adding their own wildcard pattern. A read-only database restricts writes. Row and column authorization still governs reads. [Agoda’s article, “Security and access boundaries”][agoda] · [PostgreSQL pattern matching][postgres]
 
 The logical scope of the query is `permitted_rows AND (group_one OR group_two)`. Keep the whole user expression grouped when adding permissions. If a second OR branch ends up outside the permission predicate, that branch can match independently. This is a teaching example of preserving the tree boundaries during translation.
 
@@ -175,7 +181,7 @@ flowchart TD
 
 - **Keep independent settings flat.** Agoda proposes adding settings such as sort order, page number, search text, and visible columns as separate parameters next to `advancedFilter`. Sorting can affect query construction while staying outside the filter tree. [Agoda’s article, “Extending the approach beyond advanced filters”][agoda]
 - **Reuse the pipeline with page-specific fields.** Agoda moved from the deals page to properties, hotel chains, and operational tickets. Each page supplies the fields it supports and the mappings for translating its conditions. Treat field identifiers and operator meanings as a contract for existing links. For example, retiring a selector creates a decision about how old bookmarks should open. [Agoda’s article, “Reusing the filter across pages”][agoda]
-- **Treat URL length and query cost separately.** Measure the encoded link through the browser, proxies, servers, and tools where people share it. A saved-view ID can shorten the link while leaving the underlying query just as expensive. The article discusses server-side saved views and possible limits on nesting, condition count, and membership list size as future decisions. [Agoda’s article, “Trade-offs”][agoda]
+- **Treat URL length and query cost separately.** Measure the encoded link through the browser, proxies, servers, and tools where people share it. A saved-view ID can shorten the link while leaving the underlying query just as expensive. The application still checks who can open the saved view and which matching rows they may see. The article discusses server-side saved views and possible limits on nesting, condition count, and membership list size as future decisions. [Agoda’s article, “Trade-offs”][agoda]
 
 ## Knowledge check
 
